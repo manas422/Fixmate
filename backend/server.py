@@ -376,13 +376,16 @@ async def tech_feed(user: dict = Depends(require_role("technician"))):
     if cat:
         base_query["category"] = cat
     open_reqs = await db.requests.find(base_query, {"_id": 0}).sort("created_at", -1).to_list(100)
-    # filter out ones already quoted
-    out = []
-    for r in open_reqs:
-        existing = await db.quotes.find_one({"request_id": r["id"], "technician_id": user["id"]})
-        if not existing:
-            out.append(r)
-    return out
+    if not open_reqs:
+        return []
+    # Single batch query: which requests has this tech already quoted on?
+    req_ids = [r["id"] for r in open_reqs]
+    already = await db.quotes.find(
+        {"technician_id": user["id"], "request_id": {"$in": req_ids}},
+        {"_id": 0, "request_id": 1},
+    ).to_list(len(req_ids))
+    quoted_set = {q["request_id"] for q in already}
+    return [r for r in open_reqs if r["id"] not in quoted_set]
 
 @api_router.post("/quotes")
 async def submit_quote(payload: QuoteIn, user: dict = Depends(require_role("technician"))):
