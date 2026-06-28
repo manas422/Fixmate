@@ -1,0 +1,177 @@
+{
+  "app_name": "FixMate",
+  "personality": "1 iOS-Native Clean",
+  "personality_one_liner": "A trustworthy, highly functional utility app that balances a clean consumer marketplace experience with robust operational clarity for technicians.",
+  "color": {
+    "surface": "#FFFFFF",
+    "onSurface": "#11181C",
+    "surfaceSecondary": "#F4F5F7",
+    "onSurfaceSecondary": "#4B5563",
+    "surfaceTertiary": "#EBECEF",
+    "onSurfaceTertiary": "#6B7280",
+    "surfaceInverse": "#181A1D",
+    "onSurfaceInverse": "#FFFFFF",
+    "brand": "#1E4733",
+    "brandPrimary": "#265C42",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#347A58",
+    "onBrandSecondary": "#FFFFFF",
+    "brandTertiary": "#E8F2EC",
+    "onBrandTertiary": "#1E4733",
+    "success": "#16A34A",
+    "onSuccess": "#FFFFFF",
+    "warning": "#D97706",
+    "onWarning": "#FFFFFF",
+    "error": "#DC2626",
+    "onError": "#FFFFFF",
+    "border": "#E5E7EB",
+    "borderStrong": "#D1D5DB",
+    "divider": "#F3F4F6",
+    "pressed": "rgba(0, 0, 0, 0.05)",
+    "disabled": "rgba(0, 0, 0, 0.2)"
+  },
+  "typography": {
+    "displayFontFamily": "Plus Jakarta Sans",
+    "textFontFamily": "Plus Jakarta Sans",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous vertical padding, clear element grouping, intentional whitespace to frame content without clutter.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": 1,
+  "navigation": "bottom_tabs",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": true,
+    "do's": [
+      "Use on sticky bottom tab bar over scrollable maps/content",
+      "Use for Floating Action Buttons or Active Job widget over the Map",
+      "Bottom-sheet handles and modal scrims",
+      "Sticky primary CTA background at bottom of scrollable views"
+    ],
+    "dont's": [
+      "Do not use on regular list rows",
+      "Do not use on standard form inputs",
+      "Do not use on dense data screens in the technician dashboard"
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "CustomerHome",
+      "purpose": "Provide access to service categories and immediately show active request/job status if any.",
+      "states": {
+        "loading": "Skeleton grids for categories and top-rated handymen.",
+        "empty": "No active jobs, show full service catalog.",
+        "error": "Failed to load services. 'Retry' button in full-screen view."
+      },
+      "layout": "Sticky Header with Search. Large hero image with vertical gradient scrim at top. 'Active Job' floating widget over the hero if a job is assigned. 2-column or 3-column flex-wrap Grid for service categories using tinted brandTertiary icon containers. Horizontal scroll for 'Top-Rated Technicians'. Safe area bottom padding."
+    },
+    {
+      "name": "IssueDiagnosis",
+      "purpose": "AI photo upload/scanning to diagnose the problem and get a price estimate before requesting quotes.",
+      "states": {
+        "loading": "AI Scanning animation over image with a pulsing border.",
+        "empty": "Camera viewfinder ready.",
+        "error": "Could not identify issue. Prompt user to describe manually."
+      },
+      "layout": "Full screen camera/photo view. A @gorhom/bottom-sheet overlay displaying AI findings ('Identified: Leaky P-Trap'), estimated cost range, and recommended materials. A sticky Primary CTA 'Request Quotes' at the bottom of the sheet."
+    },
+    {
+      "name": "QuoteComparison",
+      "purpose": "Allow the customer to review incoming quotes from nearby technicians in a cab-hailing style.",
+      "states": {
+        "loading": "Listening for quotes... radar animation.",
+        "empty": "No quotes yet. 'Looking for nearby pros...'",
+        "error": "Connection lost. Retry radar."
+      },
+      "layout": "Header 'Quotes Available'. Vertical stack of 1px bordered cards (surface). Each card: Left side shows Technician Avatar. Right side shows Name, Rating (⭐), Price, ETA, Distance. 'Accept & Pay Visit Fee' button on each card. Bottom sticky 'Cancel Request' secondary action."
+    },
+    {
+      "name": "LiveTracking",
+      "purpose": "Show the dispatched technician's location on a map with ETA and provide OTP for job start.",
+      "states": {
+        "loading": "Map loading spinner.",
+        "empty": "N/A",
+        "error": "GPS signal lost, showing last known location."
+      },
+      "layout": "Full screen Map. Center marker with Tech Avatar. Fixed bottom card (surface with shadow 1) containing: Tech details, Status timeline (Assigned -> En route -> Arrived), and a prominent 'OTP: 4812' pill (brandTertiary bg). Call/Message buttons."
+    },
+    {
+      "name": "TechnicianDashboard",
+      "purpose": "Command center for technician to manage incoming requests, active jobs, and earnings.",
+      "states": {
+        "loading": "Skeleton loading for incoming jobs.",
+        "empty": "Illustration indicating 'No new requests nearby'.",
+        "error": "Failed to sync. Pull to refresh."
+      },
+      "layout": "Header with 'Online/Offline' toggle. Earnings summary pill. Vertical list of 'Incoming Requests' (showing distance, estimated payout, issue description) with a 'Submit Quote' button. Persistent bottom tab bar."
+    }
+  ],
+  "images": {
+    "customer_home_hero": {
+      "url": "https://images.unsplash.com/photo-1632829882891-5047ccc421bc?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTV8MHwxfHNlYXJjaHwxfHxicmlnaHQlMjBtb2Rlcm4lMjBjbGVhbiUyMGxpdmluZyUyMHJvb20lMjBob21lJTIwaW50ZXJpb3J8ZW58MHx8fHwxNzgyNjIzOTUxfDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Clean modern living room home interior"
+    },
+    "tech_dashboard_bg": {
+      "url": "https://images.unsplash.com/photo-1764740109279-c7a8abd78821?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzV8MHwxfHNlYXJjaHwxfHxoYW5keW1hbiUyMHRvb2xzJTIwYmx1ZXByaW50JTIwd29ya3NwYWNlfGVufDB8fHx8MTc4MjYyMzk1MXww&ixlib=rb-4.1.0&q=85",
+      "alt": "Handyman workspace with tools and blueprint"
+    },
+    "tech_avatar_1": {
+      "url": "https://images.unsplash.com/photo-1461938337379-4b537cd2db74?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2OTF8MHwxfHNlYXJjaHwxfHxmcmllbmRseSUyMHJlcGFpcm1hbiUyMGhhbmR5bWFuJTIwcG9ydHJhaXR8ZW58MHx8fHwxNzgyNjIzOTUxfDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Friendly repairman holding tool"
+    },
+    "tech_avatar_2": {
+      "url": "https://images.unsplash.com/photo-1676210133055-eab6ef033ce3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBwbHVtYmVyJTIwcG9ydHJhaXR8ZW58MHx8fHwxNzgyNjIzOTUxfDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Professional plumber working under sink"
+    }
+  },
+  "haptics": {
+    "primary_button_press": "impactLight",
+    "quote_accept": "impactMedium",
+    "ai_scan_complete": "notificationSuccess",
+    "tab_switch": "selection",
+    "pull_to_refresh": "impactLight",
+    "otp_entered": "notificationSuccess"
+  },
+  "instructions_to_main_agent": [
+    "Design Identity: Adopt the 'iOS-Native Clean' personality with Forest Green (brandPrimary: #265C42) and Plus Jakarta Sans font. Strictly follow no blue/indigo palettes.",
+    "Component Execution: Ensure every Pressable has hitSlop and size >= 44x44pt.",
+    "Feature Strategy 1 (Customer Home): Display categories in a grid using Phosphor icons within a tinted brandTertiary background. Show any active job as a prominent glassmorphic widget or strong shadow tier 1 card.",
+    "Feature Strategy 2 (AI Diagnosis): Use full-screen camera view layout and present the diagnosis via @gorhom/bottom-sheet. Keep the 'Request Quotes' CTA sticky inside the sheet.",
+    "Feature Strategy 3 (Quote Comparison): Model the UX after ride-hailing app driver selections (e.g. Uber, Bolt). Stack cards vertically prioritizing Tech Avatar, Rating, Price, and ETA.",
+    "Feature Strategy 4 (Map Tracking): Apply map layouts with clear timeline status. Display the Start Job OTP in a highly visible brandTertiary pill.",
+    "Texture & Scrims: Any text placed over the customer_home_hero image MUST have an expo-linear-gradient vertical scrim (top to bottom, transparent to >=70% surfaceInverse) to guarantee contrast.",
+    "All screens MUST implement responsive Safe Areas and scrollviews ensuring no content hides under fixed buttons."
+  ]
+}
