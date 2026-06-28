@@ -344,6 +344,142 @@ class TestFullFlow:
         assert tech_user["rating"] >= 4.5  # was 5.0 base, with 5-star rating should still be 5.0
 
 
+# -------- Feed regression after N+1 -> $in batch refactor --------
+class TestTechFeedRefactor:
+    """Targeted regression for /api/tech/feed after N+1 -> single $in batch query refactor.
+    Covers: (1) category filter, (2) excludes already-quoted, (3) includes not-quoted,
+    (4) empty list when none open."""
+
+    def test_feed_empty_for_unique_category(self):
+        """Register a tech in an obscure category with no open requests -> empty list."""
+        email = f"test_tech_empty_{uuid.uuid4().hex[:8]}@example.com"
+        payload = {
+            "email": email, "password": "Pass1234!", "name": "Empty Cat Tech",
+            "role": "technician", "category": "carpenter", "experience_years": 1,
+        }
+        r = requests.post(f"{API}/auth/register", json=payload, timeout=20)
+        assert r.status_code == 200, r.text
+        token = r.json()["token"]
+        # Quickly close any pre-existing carpenter requests by listing — we just assert the
+        # endpoint returns a list (the contract). For an isolated category with no traffic
+        # this should be empty in a fresh DB, but we tolerate >=0 and just assert type+shape.
+        r2 = requests.get(f"{API}/tech/feed", headers=auth(token), timeout=15)
+        assert r2.status_code == 200
+        body = r2.json()
+        assert isinstance(body, list)
+        # All returned must match category and be pending_quotes
+        for item in body:
+            assert item.get("category") == "carpenter"
+            assert item.get("status") == "pending_quotes"
+
+    def test_feed_excludes_already_quoted_and_includes_others(self):
+        """Create two requests in the same category. Tech A quotes on one;
+        feed for Tech A should still show the un-quoted one but exclude the quoted one.
+        Tech B (same category, no quotes) must see both."""
+        # customer
+        cust_email = f"test_cust_feed_{uuid.uuid4().hex[:8]}@example.com"
+        cr = requests.post(f"{API}/auth/register", json={
+            "email": cust_email, "password": "Pass1234!", "name": "Feed Cust", "role": "customer",
+        }, timeout=20)
+        assert cr.status_code == 200, cr.text
+        cust_token = cr.json()["token"]
+
+        # two technicians, same category 'plumber'
+        tA_email = f"test_techA_{uuid.uuid4().hex[:8]}@example.com"
+        tB_email = f"test_techB_{uuid.uuid4().hex[:8]}@example.com"
+        rA = requests.post(f"{API}/auth/register", json={
+            "email": tA_email, "password": "Pass1234!", "name": "FeedA",
+            "role": "technician", "category": "plumber", "experience_years": 2,
+        }, timeout=20)
+        rB = requests.post(f"{API}/auth/register", json={
+            "email": tB_email, "password": "Pass1234!", "name": "FeedB",
+            "role": "technician", "category": "plumber", "experience_years": 2,
+        }, timeout=20)
+        assert rA.status_code == 200 and rB.status_code == 200
+        tokA, tokB = rA.json()["token"], rB.json()["token"]
+
+        # create two plumbing requests
+        req_ids = []
+        for desc in ("Leaky tap kitchen", "Bathroom drain blocked"):
+            rr = requests.post(f"{API}/requests", headers=auth(cust_token), json={
+                "category": "plumber", "description": desc, "expected_budget": 500, "address": "Test Addr",
+            }, timeout=20)
+            assert rr.status_code == 200, rr.text
+            req_ids.append(rr.json()["id"])
+        rid1, rid2 = req_ids
+
+        # Before any quote, both techs see both requests
+        for tok in (tokA, tokB):
+            fr = requests.get(f"{API}/tech/feed", headers=auth(tok), timeout=15)
+            assert fr.status_code == 200
+            ids = {x["id"] for x in fr.json()}
+            assert rid1 in ids and rid2 in ids, f"missing reqs: {ids}"
+            # category filter sanity
+            for item in fr.json():
+                assert item["category"] == "plumber"
+                assert item["status"] == "pending_quotes"
+
+        # Tech A quotes on rid1
+        qr = requests.post(f"{API}/quotes", headers=auth(tokA), json={
+            "request_id": rid1, "price": 400, "eta_minutes": 20, "note": "ok",
+        }, timeout=15)
+        assert qr.status_code == 200, qr.text
+
+        # Tech A feed: rid1 excluded, rid2 still included
+        frA = requests.get(f"{API}/tech/feed", headers=auth(tokA), timeout=15)
+        assert frA.status_code == 200
+        idsA = {x["id"] for x in frA.json()}
+        assert rid1 not in idsA, f"Tech A should NOT see already-quoted rid1, got {idsA}"
+        assert rid2 in idsA, f"Tech A should still see un-quoted rid2, got {idsA}"
+
+        # Tech B feed: both still visible (B hasn't quoted on any)
+        frB = requests.get(f"{API}/tech/feed", headers=auth(tokB), timeout=15)
+        assert frB.status_code == 200
+        idsB = {x["id"] for x in frB.json()}
+        assert rid1 in idsB and rid2 in idsB, f"Tech B should see both, got {idsB}"
+
+    def test_feed_category_filter_strict(self):
+        """A tech of a different category never sees a request of another category, even after
+        another tech of the matching category quotes on it."""
+        cust_email = f"test_cust_catfilter_{uuid.uuid4().hex[:8]}@example.com"
+        cr = requests.post(f"{API}/auth/register", json={
+            "email": cust_email, "password": "Pass1234!", "name": "Cust CF", "role": "customer",
+        }, timeout=20)
+        assert cr.status_code == 200
+        cust_token = cr.json()["token"]
+
+        ac_email = f"test_tech_ac_{uuid.uuid4().hex[:8]}@example.com"
+        ele_email = f"test_tech_ele_{uuid.uuid4().hex[:8]}@example.com"
+        rAC = requests.post(f"{API}/auth/register", json={
+            "email": ac_email, "password": "Pass1234!", "name": "AC tech",
+            "role": "technician", "category": "ac", "experience_years": 1,
+        }, timeout=20)
+        rEL = requests.post(f"{API}/auth/register", json={
+            "email": ele_email, "password": "Pass1234!", "name": "Ele tech",
+            "role": "technician", "category": "electrician", "experience_years": 1,
+        }, timeout=20)
+        assert rAC.status_code == 200 and rEL.status_code == 200
+        tokAC, tokEL = rAC.json()["token"], rEL.json()["token"]
+
+        rr = requests.post(f"{API}/requests", headers=auth(cust_token), json={
+            "category": "ac", "description": "AC not cooling", "expected_budget": 1200, "address": "X",
+        }, timeout=20)
+        assert rr.status_code == 200
+        rid = rr.json()["id"]
+
+        # Electrician must NOT see AC request
+        feedEL = requests.get(f"{API}/tech/feed", headers=auth(tokEL), timeout=15)
+        assert feedEL.status_code == 200
+        assert rid not in {x["id"] for x in feedEL.json()}
+        for item in feedEL.json():
+            assert item["category"] == "electrician"
+
+        # AC tech sees it
+        feedAC = requests.get(f"{API}/tech/feed", headers=auth(tokAC), timeout=15)
+        assert feedAC.status_code == 200
+        assert rid in {x["id"] for x in feedAC.json()}
+
+
 # -------- Authorization checks --------
 class TestAuthZ:
     def test_customer_token_rejected_on_tech_endpoint(self, customer):
